@@ -76,7 +76,7 @@ export default function LoginPage() {
             </label>
           )}
           <label className="field">Gmail address
-            <input required type="email" inputMode="email" pattern="[a-zA-Z0-9._%+-]+@gmail\\.com" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+            <input required type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
           </label>
           <label className="field">Password
             <input required type="password" minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} />
