@@ -55,6 +55,9 @@ export default function LoginPage() {
     }
 
     setPassword('');
+    if (mode === 'signup') {
+      setMsg({ type: 'ok', text: 'Account created. Your account is now waiting for partner or administrator approval.' });
+    }
     router.replace('/dashboard');
     router.refresh();
   }

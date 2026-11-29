@@ -10,9 +10,9 @@ export default function Nav({ role, children }) {
   const groups = [
     ['Workspace', [['/dashboard', 'Dashboard'], ['/tasks', 'My tasks']]],
     ['Project management', [['/projects', 'Projects'], ['/clients', 'Clients'], ['/organization', 'Organization']]],
-    ['Money', [['/expenses', 'Expenses'], ...(partner ? [['/finance', 'Finance']] : [])]],
+    ['Money', [['/expenses', 'Expenses'], ...(staff ? [['/finance', 'Finance']] : [])]],
     ['Insight and control', [['/performance', 'Performance'], ['/work-log', 'Work log'], ...(staff ? [['/activity', 'Activity']] : [])]],
-    ['Admin', [...(partner ? [['/team', 'Team']] : []), ['/settings', 'Settings']]],
+    ['Admin', [...(staff ? [['/team', 'Team']] : []), ['/settings', 'Settings']]],
   ];
   return (<>
     <div className="side-top"><img className="logo" src="/logo.png" alt={BRAND.name} /><button type="button" className="burger btn ghost sm" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'}</button></div>

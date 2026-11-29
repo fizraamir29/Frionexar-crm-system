@@ -5,8 +5,9 @@ import { addProject } from '@/app/actions-crm';
 import Modal from '@/components/Modal';
 import { PRIORITIES, PROJECT_STATUSES, isStaff, isOverdue, fmtDate, initials } from '@/lib/constants';
 export default async function Projects({ searchParams }) {
+  const resolvedSearchParams = await searchParams;
   const { profile } = await getSession(); const sb = await supabaseServer(); const staff = isStaff(profile);
-  const f = searchParams?.f || 'all', q = (searchParams?.q || '').toLowerCase();
+  const f = resolvedSearchParams?.f || 'all', q = (resolvedSearchParams?.q || '').toLowerCase();
   const [{ data: projects }, { data: clients }, { data: tasks }, { data: links }, { data: people }] = await Promise.all([
     sb.from('projects').select('*, clients(name,kind)').order('created_at', { ascending: false }), sb.from('clients').select('id,name').order('name'),
     sb.from('tasks').select('project_id,status,due_date'), sb.from('project_members').select('project_id,user_id'), sb.from('profiles').select('id,full_name,email').eq('status', 'active')]);
@@ -30,7 +31,7 @@ export default async function Projects({ searchParams }) {
     </header>
     {staff && !(clients || []).length && <p className="msg">Add a client first, then you can create projects. <Link className="link" href="/clients">Go to clients</Link></p>}
     <div className="toolbar"><div className="fchips">{chips.map(([k, l, n]) => (<Link key={k} href={`/projects?f=${k}`} className={`fchip ${f === k ? 'on' : ''}`}>{l} <span>{n}</span></Link>))}</div>
-      <form action="/projects" className="search"><input type="hidden" name="f" value={f} /><input name="q" defaultValue={searchParams?.q || ''} placeholder="Search projects or clients" aria-label="Search" /></form></div>
+      <form action="/projects" className="search"><input type="hidden" name="f" value={f} /><input name="q" defaultValue={resolvedSearchParams?.q || ''} placeholder="Search projects or clients" aria-label="Search" /></form></div>
     <div className="grid pgrid">{shown.map(({ p, n, done, late, mem, pct, over }) => (
       <Link key={p.id} href={`/projects/${p.id}`} className={`card pcard ${pct === 100 && n ? 'done' : ''}`}>
         <div className="row between"><h2>{p.name}</h2><span className="pct">{pct}%</span></div>

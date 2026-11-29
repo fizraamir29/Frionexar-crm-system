@@ -18,12 +18,16 @@ create or replace function public.is_partner() returns boolean
 language sql security definer set search_path = public stable as
 $$ select exists (select 1 from public.profiles where id = auth.uid() and role = 'partner' and status = 'active') $$;
 
+create or replace function public.is_staff() returns boolean
+language sql security definer set search_path = public stable as
+$$ select exists (select 1 from public.profiles where id = auth.uid() and role in ('partner','admin') and status = 'active') $$;
+
 drop policy if exists "read own profile" on public.profiles;
 drop policy if exists "partners read all" on public.profiles;
 drop policy if exists "partners update all" on public.profiles;
 create policy "read own profile" on public.profiles for select using (id = auth.uid());
 create policy "partners read all" on public.profiles for select using (public.is_partner());
-create policy "partners update all" on public.profiles for update using (public.is_partner()) with check (public.is_partner());
+create policy "partners update all" on public.profiles for update using (public.is_staff()) with check (public.is_staff());
 -- Members have no update/insert/delete policy, so nobody can promote themselves.
 
 -- 3) Create the profile automatically when someone signs up.
@@ -33,13 +37,13 @@ declare is_p boolean := exists (select 1 from public.allowed_partners where lowe
 begin
   insert into public.profiles (id, email, full_name, role, status)
   values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name',''),
-          case when is_p then 'partner' else 'member' end, 'active');
+          case when is_p then 'partner' else 'member' end,
+          case when is_p then 'active' else 'pending' end);
   return new;
 end $$;
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user();
 
-update public.profiles set status = 'active' where status = 'pending';
 
 -- 4) Add the three partner emails BEFORE they sign up (replace with real Gmail addresses):
 -- insert into public.allowed_partners (email) values ('abdullah@gmail.com'), ('hina@gmail.com'), ('fizra@gmail.com');
@@ -108,10 +112,10 @@ alter table public.expenses enable row level security; alter table public.income
 alter table public.activity enable row level security; alter table public.checkins enable row level security;
 
 drop policy if exists "partner all expenses" on public.expenses; drop policy if exists "own read expenses" on public.expenses; drop policy if exists "own add expenses" on public.expenses;
-create policy "partner all expenses" on public.expenses for all using (public.is_partner()) with check (public.is_partner());
+create policy "partner all expenses" on public.expenses for all using (public.is_staff()) with check (public.is_staff());
 create policy "own read expenses" on public.expenses for select using (created_by = auth.uid());
 create policy "own add expenses" on public.expenses for insert with check (public.is_active() and created_by = auth.uid() and status = 'pending');
-drop policy if exists "partner all income" on public.income; create policy "partner all income" on public.income for all using (public.is_partner()) with check (public.is_partner());
+drop policy if exists "partner all income" on public.income; create policy "partner all income" on public.income for all using (public.is_staff()) with check (public.is_staff());
 drop policy if exists "staff read activity" on public.activity; create policy "staff read activity" on public.activity for select using (public.is_staff());
 drop policy if exists "own checkins read" on public.checkins; drop policy if exists "own checkins add" on public.checkins; drop policy if exists "own checkins edit" on public.checkins;
 create policy "own checkins read" on public.checkins for select using (user_id = auth.uid() or public.is_partner());

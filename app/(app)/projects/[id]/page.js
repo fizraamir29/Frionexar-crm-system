@@ -8,9 +8,11 @@ import MoveBtn from '@/components/MoveBtn';
 import TaskForm from '@/components/TaskForm';
 import { STATUSES, PROJECT_STATUSES, isStaff, isOverdue, fmtDate, initials } from '@/lib/constants';
 export default async function ProjectPage({ params, searchParams }) {
+  const resolvedParams = await params;
+  const resolvedSearchParams = await searchParams;
   const { user, profile } = await getSession(); const sb = await supabaseServer(); const staff = isStaff(profile);
-  const view = searchParams?.view === 'table' ? 'table' : 'board';
-  const { data: project } = await sb.from('projects').select('*, clients(name,kind)').eq('id', params.id).maybeSingle();
+  const view = resolvedSearchParams?.view === 'table' ? 'table' : 'board';
+  const { data: project } = await sb.from('projects').select('*, clients(name,kind)').eq('id', resolvedParams.id).maybeSingle();
   if (!project) notFound();
   const [{ data: tasks }, { data: links }, { data: people }] = await Promise.all([sb.from('tasks').select('*').eq('project_id', project.id), sb.from('project_members').select('user_id').eq('project_id', project.id), sb.from('profiles').select('id,full_name,email').eq('status', 'active')]);
   const members = (links || []).map((l) => (people || []).find((p) => p.id === l.user_id)).filter(Boolean);

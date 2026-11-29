@@ -40,7 +40,7 @@ export async function updateExpense(fd) {
   const { data: expense } = await sb.from('expenses').select('paid_by').eq('id', id).maybeSingle();
   if (!expense) return;
   const { data: profile } = await sb.from('profiles').select('role').eq('id', user.id).maybeSingle();
-  if (expense.paid_by !== user.id && profile?.role !== 'partner') return;
+  if (expense.paid_by !== user.id && !['partner', 'admin'].includes(profile?.role)) return;
 
   const paidBy = str(fd, 'paid_by') || expense.paid_by;
   const { data: payerProfile } = await sb.from('profiles').select('id').eq('id', paidBy).maybeSingle();
@@ -78,7 +78,7 @@ export async function deleteExpense(fd) {
   const { data: expense } = await sb.from('expenses').select('paid_by,proof_path').eq('id', id).maybeSingle();
   if (!expense) return;
   const { data: profile } = await sb.from('profiles').select('role').eq('id', user.id).maybeSingle();
-  if (expense.paid_by !== user.id && profile?.role !== 'partner') return;
+  if (expense.paid_by !== user.id && !['partner', 'admin'].includes(profile?.role)) return;
 
   const admin = supabaseAdmin();
   const result = admin
@@ -99,7 +99,7 @@ export async function addIncome(fd) {
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return;
   const { data: profile } = await sb.from('profiles').select('role').eq('id', user.id).maybeSingle();
-  if (profile?.role !== 'partner') return;
+  if (!['partner', 'admin'].includes(profile?.role)) return;
   const admin = supabaseAdmin();
   const db = admin || sb;
   const { error } = await db.from('income').insert({ project_id: str(fd, 'project_id'), amount, note: str(fd, 'note') || null, received_on: str(fd, 'received_on') || new Date().toISOString().slice(0, 10) });
@@ -113,7 +113,7 @@ export async function updateIncome(fd) {
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return;
   const { data: profile } = await sb.from('profiles').select('role').eq('id', user.id).maybeSingle();
-  if (profile?.role !== 'partner') return;
+  if (!['partner', 'admin'].includes(profile?.role)) return;
   const id = str(fd, 'id');
   const amount = Number(str(fd, 'amount'));
   if (!id || !(amount > 0) || !str(fd, 'project_id')) redirect('/finance?error=invalid-income');
@@ -130,7 +130,7 @@ export async function deleteIncome(fd) {
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return;
   const { data: profile } = await sb.from('profiles').select('role').eq('id', user.id).maybeSingle();
-  if (profile?.role !== 'partner') return;
+  if (!['partner', 'admin'].includes(profile?.role)) return;
   const id = str(fd, 'id');
   if (!id) return;
   const admin = supabaseAdmin();

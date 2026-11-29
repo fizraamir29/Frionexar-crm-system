@@ -3,10 +3,10 @@ import { getSession } from '@/lib/session';
 import { supabaseServer } from '@/lib/supabase/server';
 import { updateMember } from '@/app/actions';
 
-// Partners approve new accounts and set roles here.
+// Partners and administrators approve new accounts and set roles here.
 export default async function Team() {
   const { user, profile } = await getSession();
-  if (profile?.role !== 'partner') redirect('/dashboard');
+  if (!['partner', 'admin'].includes(profile?.role)) redirect('/dashboard');
   const sb = await supabaseServer();
   const { data: people } = await sb.from('profiles').select('*').order('created_at', { ascending: false });
   return (

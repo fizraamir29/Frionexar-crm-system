@@ -1,6 +1,6 @@
 'use client';
-import { useEffect, useRef } from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
+import { useEffect, useRef, useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { addTask } from '@/app/actions-crm';
 import { STATUSES, PRIORITIES } from '@/lib/constants';
 
@@ -11,7 +11,7 @@ function SubmitButton() {
 
 export default function TaskForm({ projectId, assignees, defaultAssignee }) {
   const formRef = useRef(null);
-  const [state, action] = useFormState(addTask, null);
+  const [state, action] = useActionState(addTask, null);
 
   useEffect(() => {
     if (state?.ok) {

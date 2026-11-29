@@ -8,12 +8,14 @@ export async function signOut() {
   redirect('/login');
 }
 
-// Partners only (enforced by database policy). Changes a member's role or approval status.
+// Partners and administrators can approve users and manage roles.
 export async function updateMember(formData) {
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();
   const id = String(formData.get('id') || '');
   if (!user || user.id === id) return;
+  const { data: actor } = await sb.from('profiles').select('role,status').eq('id', user.id).maybeSingle();
+  if (!actor || actor.status !== 'active' || !['partner', 'admin'].includes(actor.role)) return;
   const role = String(formData.get('role') || '');
   const status = String(formData.get('status') || '');
   const patch = {};

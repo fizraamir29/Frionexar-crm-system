@@ -8,7 +8,7 @@ import Modal from '@/components/Modal';
 // Partners only. Profit = income minus approved expenses and ad spend.
 export default async function Finance({ searchParams }) {
   const { profile } = await getSession();
-  if (profile.role !== 'partner') redirect('/dashboard');
+  if (!['partner', 'admin'].includes(profile.role)) redirect('/dashboard');
 
   const sb = await supabaseServer();
   const [{ data: ex }, { data: inc }, { data: projects }, { data: people }] = await Promise.all([
