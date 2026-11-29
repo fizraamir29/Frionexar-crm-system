@@ -7,15 +7,17 @@ import { PRIORITIES, PROJECT_STATUSES, isStaff, isOverdue, fmtDate, initials } f
 export default async function Projects({ searchParams }) {
   const resolvedSearchParams = await searchParams;
   const { profile } = await getSession(); const sb = await supabaseServer(); const staff = isStaff(profile);
-  const f = resolvedSearchParams?.f || 'all', q = (resolvedSearchParams?.q || '').toLowerCase();
+  const requestedFilter = resolvedSearchParams?.f || 'all', q = (resolvedSearchParams?.q || '').toLowerCase();
   const [{ data: projects }, { data: clients }, { data: tasks }, { data: links }, { data: people }] = await Promise.all([
     sb.from('projects').select('*, clients(name,kind)').order('created_at', { ascending: false }), sb.from('clients').select('id,name').order('name'),
     sb.from('tasks').select('project_id,status,due_date'), sb.from('project_members').select('project_id,user_id'), sb.from('profiles').select('id,full_name,email').eq('status', 'active')]);
   const rows = (projects || []).map((p) => { const t = (tasks || []).filter((x) => x.project_id === p.id); const done = t.filter((x) => x.status === 'done').length; const late = t.filter((x) => isOverdue(x.due_date, x.status)).length;
     const mem = (links || []).filter((l) => l.project_id === p.id).map((l) => (people || []).find((u) => u.id === l.user_id)).filter(Boolean);
     return { p, n: t.length, done, late, mem, pct: t.length ? Math.round((done / t.length) * 100) : 0, over: isOverdue(p.due_date, p.status) || late > 0 }; });
-  const shown = rows.filter((r) => (f === 'active' ? r.p.status === 'active' : f === 'overdue' ? r.over : true) && (!q || `${r.p.name} ${r.p.clients?.name || ''}`.toLowerCase().includes(q)));
-  const chips = [['all', 'All', rows.length], ['active', 'Active', rows.filter((r) => r.p.status === 'active').length], ['overdue', 'Overdue', rows.filter((r) => r.over).length]];
+  const filters = ['all', 'overdue', ...PROJECT_STATUSES.map(([key]) => key)];
+  const f = filters.includes(requestedFilter) ? requestedFilter : 'all';
+  const shown = rows.filter((r) => (f === 'overdue' ? r.over : f === 'all' || r.p.status === f) && (!q || `${r.p.name} ${r.p.clients?.name || ''}`.toLowerCase().includes(q)));
+  const chips = [['all', 'All', rows.length], ...PROJECT_STATUSES.map(([key, label]) => [key, label, rows.filter((r) => r.p.status === key).length]), ['overdue', 'Overdue', rows.filter((r) => r.over).length]];
   return (<>
     <header className="ph split"><div><h1>Projects</h1><p className="muted">{rows.length} project{rows.length === 1 ? '' : 's'}. Open a project to see its Kanban board and add tasks.</p></div>
       {staff && (clients || []).length > 0 && <Modal label="+ New project" title="Create new project" intro="Set up a project workspace for your team and client.">
@@ -36,11 +38,12 @@ export default async function Projects({ searchParams }) {
       <Link key={p.id} href={`/projects/${p.id}`} className={`card pcard ${pct === 100 && n ? 'done' : ''}`}>
         <div className="row between"><h2>{p.name}</h2><span className="pct">{pct}%</span></div>
         <p className="muted">{p.clients?.name} · {p.clients?.kind === 'internal' ? 'Internal' : 'Client'}</p>
+        <span className={`badge project-status ${p.status === 'active' ? 'ok' : ''}`}>{PROJECT_STATUSES.find(([key]) => key === p.status)?.[1] || p.status}</span>
         <div className="bar"><i style={{ width: `${pct}%` }} /></div>
         <p className="muted">{done} of {n} tasks{late ? <span className="badge b-err">{late} overdue</span> : null}</p>
         <div className="row between foot"><div className="avatars">{mem.slice(0, 4).map((u) => <span className="avatar" key={u.id} title={u.full_name || u.email}>{initials(u)}</span>)}{mem.length > 4 && <span className="avatar">+{mem.length - 4}</span>}{!mem.length && <span className="muted">No members</span>}</div>
           <div className="row"><span className={`pri ${p.priority}`}>{p.priority}</span>{p.due_date && <span className={`badge ${over ? 'b-err' : ''}`}>{over ? 'Overdue ' : 'Due '}{fmtDate(p.due_date)}</span>}</div></div>
         <span className="open">Open board</span></Link>))}
-      {!shown.length && <p className="muted">{rows.length ? 'No projects match this filter.' : 'No projects yet.'}</p>}</div>
+      {!shown.length && <p className="muted">{rows.length ? 'No projects match this filter.' : staff ? 'No projects yet. Create one to start tracking work.' : 'No projects are assigned to you yet. Ask a partner or administrator to add you to a project.'}</p>}</div>
   </>);
 }

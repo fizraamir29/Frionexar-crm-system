@@ -51,10 +51,10 @@ export default async function Finance({ searchParams }) {
       </form>
     </section>
 
-    <section className="card top"><h2>Income history</h2><div className="scroll"><table className="table"><thead><tr><th>Date</th><th>Project</th><th>Amount</th><th>Note</th><th>Actions</th></tr></thead>
+    <section className="card top"><h2>Income history</h2><div className="scroll mobile-table-wrap"><table className="table mobile-card-table"><thead><tr><th>Date</th><th>Project</th><th>Amount</th><th>Note</th><th>Actions</th></tr></thead>
       <tbody>{income.map((item) => {
         const project = (projects || []).find((p) => p.id === item.project_id);
-        return <tr key={item.id}><td>{item.received_on}</td><td>{project?.name || '—'}</td><td><strong>{money(item.amount)}</strong></td><td>{item.note || '—'}</td><td><div className="row">
+        return <tr key={item.id}><td data-label="Date">{item.received_on}</td><td data-label="Project">{project?.name || '—'}</td><td data-label="Amount"><strong>{money(item.amount)}</strong></td><td data-label="Note" data-mobile-wide>{item.note || '—'}</td><td data-label="Actions" data-mobile-wide><div className="row">
           <Modal label="Edit" title="Edit income" intro="Update the received payment." className="btn sm ghost">
             <form action={updateIncome} className="stack"><input type="hidden" name="id" value={item.id} />
               <label className="field">Project<select name="project_id" defaultValue={item.project_id} required>{(projects || []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
@@ -68,11 +68,11 @@ export default async function Finance({ searchParams }) {
         </div></td></tr>;
       })}</tbody></table>{!income.length && <p className="muted">No income recorded yet.</p>}</div></section>
 
-    <section className="card top"><h2>Project profit</h2><div className="scroll"><table className="table"><thead><tr><th>Project</th><th>Client</th><th>Income</th><th>Ad spend</th><th>Spending</th><th>Profit</th></tr></thead>
-      <tbody>{rows.map(({ p, i, e, a }) => (<tr key={p.id}><td>{p.name}</td><td>{p.clients?.name || '—'}</td><td>{money(i)}</td><td>{money(a)}</td><td>{money(e)}</td><td><strong>{money(i - e)}</strong></td></tr>))}</tbody></table></div></section>
+    <section className="card top"><h2>Project profit</h2><div className="scroll mobile-table-wrap"><table className="table mobile-card-table"><thead><tr><th>Project</th><th>Client</th><th>Income</th><th>Ad spend</th><th>Spending</th><th>Profit</th></tr></thead>
+      <tbody>{rows.map(({ p, i, e, a }) => (<tr key={p.id}><td data-label="Project" data-mobile-wide>{p.name}</td><td data-label="Client">{p.clients?.name || '—'}</td><td data-label="Income">{money(i)}</td><td data-label="Ad spend">{money(a)}</td><td data-label="Spending">{money(e)}</td><td data-label="Profit"><strong>{money(i - e)}</strong></td></tr>))}</tbody></table></div></section>
 
     <section className="card top"><h2>Settlement</h2><p className="muted">Approved spending is split equally between active partners.</p>
-      <div className="scroll"><table className="table"><thead><tr><th>Person</th><th>Paid</th><th>Fair share</th><th>Balance</th></tr></thead>
-        <tbody>{payers.map((p) => { const paid = sum(expenses, (e) => e.paid_by === p.id); const fair = p.role === 'partner' && p.status === 'active' ? share : 0; return (<tr key={p.id}><td>{nameOf(people, p.id)}</td><td>{money(paid)}</td><td>{money(fair)}</td><td><strong>{money(paid - fair)}</strong></td></tr>); })}</tbody></table></div></section>
+      <div className="scroll mobile-table-wrap"><table className="table mobile-card-table"><thead><tr><th>Person</th><th>Paid</th><th>Fair share</th><th>Balance</th></tr></thead>
+        <tbody>{payers.map((p) => { const paid = sum(expenses, (e) => e.paid_by === p.id); const fair = p.role === 'partner' && p.status === 'active' ? share : 0; return (<tr key={p.id}><td data-label="Person">{nameOf(people, p.id)}</td><td data-label="Paid">{money(paid)}</td><td data-label="Fair share">{money(fair)}</td><td data-label="Balance"><strong>{money(paid - fair)}</strong></td></tr>); })}</tbody></table></div></section>
   </>);
 }

@@ -39,7 +39,22 @@ export default async function Expenses({ searchParams }) {
   const pending = entries.filter((e) => e.status === 'pending').reduce((sum, e) => sum + Number(e.amount || 0), 0);
 
   return (<>
-    <header className="ph"><h1>Expenses</h1><p className="muted">Track agency spending, proofs, project costs and approval status.</p></header>
+    <header className="ph split"><div><h1>Expenses</h1><p className="muted">Track agency spending, proofs, project costs and approval status.</p></div>
+      <Modal label="+ Add expense" title="Add an expense" intro="Record a payment, assign it to a project, and attach proof if available.">
+        <form action={addExpense} className="stack">
+          <label className="field">Type<select name="kind"><option value="expense">Expense</option><option value="ad_spend">Ad spend</option></select></label>
+          <label className="field">Description<input name="description" required placeholder="What was paid for?" /></label>
+          <label className="field">Amount (PKR)<input name="amount" type="number" min="1" step="any" required /></label>
+          <label className="field">Paid by<select name="paid_by" defaultValue={user.id} required>{(people || []).map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email} — {p.email}</option>)}</select></label>
+          <label className="field">Project<select name="project_id"><option value="">No project</option>{(projects || []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+          <label className="field">Category<select name="category" required><option value="">Select category</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
+          <label className="field">Ad platform / vendor<input name="platform" placeholder="Meta, Google, person or vendor" /></label>
+          <label className="field">Date<input name="spent_on" type="date" defaultValue={new Date().toISOString().slice(0, 10)} required /></label>
+          <label className="field">Proof (image or PDF)<input name="proof" type="file" accept="image/*,application/pdf" /></label>
+          <button className="btn">Submit entry</button>
+        </form>
+      </Modal>
+    </header>
     {errors[searchParams?.error] && <p className="msg err" role="alert">{errors[searchParams.error]}</p>}
 
     <section className="stats expense-stats">
@@ -49,32 +64,19 @@ export default async function Expenses({ searchParams }) {
       <div className="card stat"><p className="muted">Entries</p><div className="big">{entries.length}</div></div>
     </section>
 
-    <section className="card"><h2>Add an entry</h2><form action={addExpense} className="form-grid">
-      <label className="field">Type<select name="kind"><option value="expense">Expense</option><option value="ad_spend">Ad spend</option></select></label>
-      <label className="field">Description<input name="description" required placeholder="What was paid for?" /></label>
-      <label className="field">Amount (PKR)<input name="amount" type="number" min="1" step="any" required /></label>
-      <label className="field">Paid by<select name="paid_by" defaultValue={user.id} required>{(people || []).map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email} — {p.email}</option>)}</select></label>
-      <label className="field">Project<select name="project_id"><option value="">No project</option>{(projects || []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-      <label className="field">Category<select name="category" required><option value="">Select category</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
-      <label className="field">Ad platform / vendor<input name="platform" placeholder="Meta, Google, person or vendor" /></label>
-      <label className="field">Date<input name="spent_on" type="date" defaultValue={new Date().toISOString().slice(0, 10)} required /></label>
-      <label className="field">Proof (image or PDF)<input name="proof" type="file" accept="image/*,application/pdf" /></label>
-      <button className="btn">Submit entry</button>
-    </form></section>
-
-    <section className="card top"><h2>{partner ? 'All entries' : 'Your entries'}</h2><div className="scroll"><table className="table"><thead><tr><th>Date</th><th>Paid by</th><th>Description / category</th><th>Project</th><th>Amount</th><th>Status</th><th>Proof</th><th>Actions</th></tr></thead>
+    <section className="card top"><h2>{partner ? 'All entries' : 'Your entries'}</h2><div className="scroll mobile-table-wrap"><table className="table mobile-card-table expense-mobile-table"><thead><tr><th>Date</th><th>Paid by</th><th>Description / category</th><th>Project</th><th>Amount</th><th>Status</th><th>Proof</th><th>Actions</th></tr></thead>
       <tbody>{entries.map((e) => {
         const paid = payer(e.paid_by);
         const canManage = partner || e.paid_by === user.id;
         return (<tr key={e.id}>
-          <td>{e.spent_on}</td>
-          <td><strong>{paid.name}</strong><div className="muted">{paid.email}</div></td>
-          <td><strong>{e.description}</strong>{e.category && <div className="muted">{e.category}</div>}{e.kind === 'ad_spend' && <span className="badge"> Ad spend{e.platform ? ` · ${e.platform}` : ''}</span>}</td>
-          <td>{pname(e.project_id)}</td>
-          <td><strong>{money(e.amount)}</strong></td>
-          <td><span className={`badge ${e.status === 'approved' ? 'ok' : e.status === 'rejected' ? 'b-err' : ''}`}>{e.status}</span></td>
-          <td>{urls[e.id] ? <a href={urls[e.id]} target="_blank" rel="noreferrer">View</a> : '—'}</td>
-          <td><div className="expense-actions">
+          <td data-label="Date">{e.spent_on}</td>
+          <td data-label="Paid by"><strong>{paid.name}</strong><div className="muted">{paid.email}</div></td>
+          <td data-label="Description" data-mobile-wide><strong>{e.description}</strong>{e.category && <div className="muted">{e.category}</div>}{e.kind === 'ad_spend' && <span className="badge"> Ad spend{e.platform ? ` · ${e.platform}` : ''}</span>}</td>
+          <td data-label="Project">{pname(e.project_id)}</td>
+          <td data-label="Amount"><strong>{money(e.amount)}</strong></td>
+          <td data-label="Status"><span className={`badge ${e.status === 'approved' ? 'ok' : e.status === 'rejected' ? 'b-err' : ''}`}>{e.status}</span></td>
+          <td data-label="Proof">{urls[e.id] ? <a href={urls[e.id]} target="_blank" rel="noreferrer">View</a> : '—'}</td>
+          <td data-label="Actions" data-mobile-wide><div className="expense-actions">
             {partner && e.status === 'pending' && <div className="row">{['approved', 'rejected'].map((status) => (<form action={reviewExpense} key={status}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="status" value={status} /><button className="btn sm ghost">{status === 'approved' ? 'Approve' : 'Reject'}</button></form>))}</div>}
             {canManage && <Modal label="Edit" title="Edit expense" intro="Update the expense details and paid-by person." className="btn sm ghost">
               <form action={updateExpense} className="stack">

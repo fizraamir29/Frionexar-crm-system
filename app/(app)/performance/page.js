@@ -29,7 +29,7 @@ export default async function Performance() {
       <div className="card stat"><p className="muted">Open</p><div className="big">{totals.open}</div></div>
       <div className="card stat"><p className="muted">Overdue</p><div className={`big ${totals.overdue ? 'bad' : ''}`}>{totals.overdue}</div></div>
     </section>
-    <section className="card"><div className="scroll"><table className="table"><thead><tr><th>Person</th><th>Assigned</th><th>Done</th><th>Open</th><th>Overdue</th><th>On time</th><th>Completed late</th><th>On-time rate</th></tr></thead>
-      <tbody>{rows.map((r) => (<tr key={r.p.id}><td>{nameOf(people, r.p.id)}</td><td>{r.assigned}</td><td><span className="badge ok">{r.done}</span></td><td>{r.open}</td><td>{r.overdue ? <span className="badge b-err">{r.overdue}</span> : '0'}</td><td>{r.onTime}</td><td>{r.completedLate}</td><td><strong>{r.rate}</strong></td></tr>))}</tbody></table></div></section>
+    <section className="card"><div className="scroll mobile-table-wrap"><table className="table mobile-card-table"><thead><tr><th>Person</th><th>Assigned</th><th>Done</th><th>Open</th><th>Overdue</th><th>On time</th><th>Completed late</th><th>On-time rate</th></tr></thead>
+      <tbody>{rows.map((r) => (<tr key={r.p.id}><td data-label="Person" data-mobile-wide>{nameOf(people, r.p.id)}</td><td data-label="Assigned">{r.assigned}</td><td data-label="Done"><span className="badge ok">{r.done}</span></td><td data-label="Open">{r.open}</td><td data-label="Overdue">{r.overdue ? <span className="badge b-err">{r.overdue}</span> : '0'}</td><td data-label="On time">{r.onTime}</td><td data-label="Completed late">{r.completedLate}</td><td data-label="On-time rate"><strong>{r.rate}</strong></td></tr>))}</tbody></table></div></section>
   </>);
 }

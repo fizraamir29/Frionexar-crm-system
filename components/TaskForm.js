@@ -9,7 +9,7 @@ function SubmitButton() {
   return <button className="btn" disabled={pending}>{pending ? 'Creating…' : 'Create task'}</button>;
 }
 
-export default function TaskForm({ projectId, assignees, defaultAssignee }) {
+export default function TaskForm({ projectId, projects = [], assignees, defaultAssignee }) {
   const formRef = useRef(null);
   const [state, action] = useActionState(addTask, null);
 
@@ -22,7 +22,9 @@ export default function TaskForm({ projectId, assignees, defaultAssignee }) {
 
   return (
     <form ref={formRef} action={action} className="stack">
-      <input type="hidden" name="project_id" value={projectId} />
+      {projectId
+        ? <input type="hidden" name="project_id" value={projectId} />
+        : <label className="field">Project<select name="project_id" required defaultValue=""><option value="" disabled>Select project</option>{projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label>}
       {state?.error && <p className="msg err" role="alert">{state.error}</p>}
       <label className="field">Task title<input name="title" required placeholder="What needs to be done?" /></label>
       <div className="two-col">
